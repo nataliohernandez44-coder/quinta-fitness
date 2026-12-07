@@ -1,0 +1,262 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h2 class="h4 mb-1 fw-bold">Asistencias y Control de Accesos</h2>
+    <p class="text-secondary mb-0 small">
+      Validación RN-01 de membresía vigente y registro de entradas / salidas
+    </p>
+  </div>
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <span class="badge text-bg-info fs-6 fw-normal px-3 py-2">
+      Dentro ahora: <strong>{{ dentroAhora }}</strong>
+    </span>
+    <button type="button" class="btn btn-outline-success btn-sm" (click)="exportarExcel()">
+      Exportar Excel
+    </button>
+    <button type="button" class="btn btn-outline-danger btn-sm" (click)="exportarPdf()">
+      Exportar PDF
+    </button>
+  </div>
+</div>
+
+<!-- Escáner de código de barras / registro rápido -->
+<section class="qf-card p-4 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h3 class="h6 fw-semibold mb-0">Lector de Código de Barras / Control de Acceso</h3>
+    <span class="badge text-bg-dark border border-secondary">
+      Escanea o escribe el código (ej. QF-000001) y presiona Enter
+    </span>
+  </div>
+
+  <form (ngSubmit)="escanearCodigo()" class="row g-3 align-items-end">
+    <div class="col-md-4 position-relative">
+      <label class="form-label small text-secondary">Buscar socio (nombre, correo o código)</label>
+      <input
+        type="text"
+        class="form-control qf-input"
+        [(ngModel)]="terminoBusqueda"
+        (input)="buscarSocioRapido()"
+        name="terminoBusqueda"
+        placeholder="Ej. Ana, correo o QF-000001"
+        autocomplete="off"
+      />
+      <div
+        *ngIf="sociosCoincidentes.length > 0"
+        class="list-group position-absolute w-100 z-3 shadow mt-1"
+      >
+        <button
+          type="button"
+          class="list-group-item list-group-item-action bg-dark text-light border-secondary d-flex justify-content-between align-items-center"
+          *ngFor="let s of sociosCoincidentes"
+          (click)="seleccionarSocio(s)"
+        >
+          <div>
+            <div class="fw-semibold">#{{ s.id }} — {{ s.nombre }} {{ s.apellido }}</div>
+            <small class="text-secondary">{{ s.correo }}</small>
+          </div>
+          <span class="badge" [class.text-bg-success]="s.vigente" [class.text-bg-danger]="!s.vigente">
+            {{ s.vigente ? 'Vigente' : 'Vencida' }}
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <label class="form-label small text-secondary">Código de barras / ID Socio *</label>
+      <input
+        #codigoInputRef
+        type="text"
+        class="form-control qf-input font-monospace"
+        [(ngModel)]="codigoInput"
+        name="codigoInput"
+        placeholder="QF-000001 o ID"
+        required
+      />
+    </div>
+
+    <div class="col-md-4 d-flex flex-wrap gap-2">
+      <button type="submit" class="btn btn-primary flex-grow-1">Escanear (Auto E/S)</button>
+      <button
+        type="button"
+        class="btn btn-outline-success"
+        (click)="registrarEntrada()"
+        title="Forzar registro de entrada"
+      >
+        Entrada
+      </button>
+      <button
+        type="button"
+        class="btn btn-outline-warning"
+        (click)="registrarSalida()"
+        title="Forzar registro de salida"
+      >
+        Salida
+      </button>
+    </div>
+  </form>
+
+  <!-- Generador visual de credencial con código de barras -->
+  <div class="mt-4 pt-3 border-top border-secondary-subtle">
+    <div class="row g-2 align-items-center">
+      <div class="col-md-5">
+        <select class="form-select qf-input form-select-sm" [(ngModel)]="socioTarjetaId" name="socioTarjetaId">
+          <option [ngValue]="null">Selecciona un socio para ver/imprimir su código de barras...</option>
+          <option *ngFor="let s of socios" [ngValue]="s.id">
+            #{{ s.id }} — {{ s.nombre }} {{ s.apellido }} ({{ s.vigente ? 'Vigente' : 'Vencida' }})
+          </option>
+        </select>
+      </div>
+      <div class="col-auto">
+        <button type="button" class="btn btn-outline-info btn-sm" (click)="generarTarjeta()">
+          Generar / Ver Código de Barras
+        </button>
+      </div>
+      <div class="col-auto" *ngIf="mostrarTarjeta">
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="mostrarTarjeta = false">
+          Ocultar tarjeta
+        </button>
+      </div>
+    </div>
+
+    <div
+      *ngIf="mostrarTarjeta && tarjetaActual"
+      class="mt-3 p-3 rounded-3 border border-secondary bg-dark d-flex flex-wrap align-items-center justify-content-between gap-3"
+    >
+      <div class="bg-white text-dark p-3 rounded-2 text-center">
+        <svg
+          [attr.viewBox]="'0 0 ' + tarjetaActual.svgWidth + ' 76'"
+          width="240"
+          height="70"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <rect x="0" y="0" [attr.width]="tarjetaActual.svgWidth" height="76" fill="#ffffff" />
+          <g fill="#111827">
+            <rect
+              *ngFor="let b of tarjetaActual.bars"
+              [attr.x]="b.x"
+              y="8"
+              [attr.width]="b.width"
+              height="44"
+            />
+          </g>
+          <text
+            [attr.x]="tarjetaActual.svgWidth / 2"
+            y="68"
+            text-anchor="middle"
+            font-family="monospace"
+            font-size="13"
+            font-weight="bold"
+            fill="#111827"
+          >
+            {{ tarjetaActual.codigo }}
+          </text>
+        </svg>
+      </div>
+
+      <div class="flex-grow-1">
+        <div class="fw-bold fs-6">
+          {{ tarjetaActual.nombre }}
+          <span
+            class="badge ms-2"
+            [class.text-bg-success]="tarjetaActual.vigente"
+            [class.text-bg-danger]="!tarjetaActual.vigente"
+          >
+            {{ tarjetaActual.vigente ? 'Vigente (RN-01 OK)' : 'Vencida / Sin plan' }}
+          </span>
+        </div>
+        <div class="small text-secondary mt-1">
+          Código: <strong class="text-light font-monospace">{{ tarjetaActual.codigo }}</strong> | Plan:
+          <strong class="text-light">{{ tarjetaActual.membresia }}</strong> | Vence:
+          <strong class="text-light">{{ tarjetaActual.vencimiento }}</strong>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+          <button type="button" class="btn btn-sm btn-outline-primary" (click)="usarCodigoTarjeta(false)">
+            Cargar en escáner
+          </button>
+          <button type="button" class="btn btn-sm btn-success" (click)="usarCodigoTarjeta(true)">
+            Simular escaneo (Enter)
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-light" (click)="imprimirTarjeta()">
+            Imprimir credencial
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Resultado de la última validación RN-01 -->
+  <div
+    *ngIf="ultimoResultado"
+    class="alert mt-3 mb-0"
+    [class.alert-success]="ultimoResultado.tipo === 'permitido'"
+    [class.alert-danger]="ultimoResultado.tipo === 'denegado'"
+    [class.alert-info]="ultimoResultado.tipo === 'salida' || ultimoResultado.tipo === 'info'"
+  >
+    <div class="fw-bold">{{ ultimoResultado.titulo }}</div>
+    <div>{{ ultimoResultado.socio ? ultimoResultado.socio + ': ' : '' }}{{ ultimoResultado.detalle }}</div>
+    <small *ngIf="ultimoResultado.membresia || ultimoResultado.vencimiento" class="d-block mt-1">
+      Membresía: <strong>{{ ultimoResultado.membresia || 'Ninguna' }}</strong> | Vencimiento:
+      <strong>{{ ultimoResultado.vencimiento || '—' }}</strong>
+    </small>
+  </div>
+</section>
+
+<!-- Bitácora de asistencias -->
+<section class="qf-card p-3">
+  <div class="table-responsive">
+    <table class="table qf-table table-hover align-middle w-100">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Socio</th>
+          <th>Membresía / Vigencia</th>
+          <th>Entrada</th>
+          <th>Salida</th>
+          <th>Estado</th>
+          <th>Motivo</th>
+          <th *ngIf="auth.puedeEliminar()">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let a of asistencias">
+          <td>#{{ a.id }}</td>
+          <td>
+            <div class="fw-semibold">{{ a.nombre }} {{ a.apellido }}</div>
+            <small class="text-secondary">Código #{{ a.id_cliente }}</small>
+          </td>
+          <td>
+            <div>{{ a.nombre_membresia || 'Sin plan' }}</div>
+            <small [class.text-success]="a.vigente" [class.text-danger]="!a.vigente">
+              {{ a.vigente ? 'Vigente hasta ' + a.fecha_vencimiento : 'No vigente' }}
+            </small>
+          </td>
+          <td>{{ a.fecha_hora_ingreso }}</td>
+          <td>{{ a.fecha_hora_salida || '—' }}</td>
+          <td>
+            <span
+              class="badge"
+              [class.text-bg-success]="a.acceso_permitido === 1"
+              [class.text-bg-danger]="a.acceso_permitido !== 1"
+            >
+              {{ a.acceso_permitido === 1 ? 'Permitido' : 'Denegado' }}
+            </span>
+          </td>
+          <td>{{ a.motivo_rechazo || '—' }}</td>
+          <td *ngIf="auth.puedeEliminar()">
+            <button
+              type="button"
+              class="btn btn-outline-danger btn-sm"
+              (click)="eliminarAsistencia(a)"
+            >
+              Eliminar
+            </button>
+          </td>
+        </tr>
+        <tr *ngIf="!cargando && asistencias.length === 0">
+          <td [attr.colspan]="auth.puedeEliminar() ? 8 : 7" class="text-center text-secondary py-3">
+            No hay registros de asistencia
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>

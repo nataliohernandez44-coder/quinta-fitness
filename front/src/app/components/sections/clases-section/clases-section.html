@@ -1,0 +1,238 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h2 class="h4 mb-1 fw-bold">Clases Grupales</h2>
+    <p class="text-secondary mb-0 small">Programación de clases y control de cupo diario</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <button type="button" class="btn btn-outline-success btn-sm" (click)="exportarClasesExcel()">
+      Exportar Excel
+    </button>
+    <button type="button" class="btn btn-outline-danger btn-sm" (click)="exportarClasesPdf()">
+      Exportar PDF
+    </button>
+    <button
+      *ngIf="auth.puedeEditarGestion()"
+      type="button"
+      class="btn btn-primary btn-sm"
+      (click)="abrirNuevaClase()"
+    >
+      + Nueva clase
+    </button>
+  </div>
+</div>
+
+<!-- Formulario Clase -->
+<section class="qf-card p-4 mb-4" *ngIf="mostrarFormClase">
+  <h3 class="h6 fw-semibold mb-3">{{ editandoClaseId ? 'Editar clase' : 'Nueva clase grupal' }}</h3>
+  <form (ngSubmit)="guardarClase()" class="row g-3">
+    <div class="col-md-3">
+      <label class="form-label small text-secondary">Disciplina *</label>
+      <select class="form-select qf-input" [(ngModel)]="formClase.id_disciplina" name="id_disciplina" required>
+        <option *ngFor="let d of disciplinas" [ngValue]="d.id">{{ d.nombre_disciplina }}</option>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small text-secondary">Entrenador *</label>
+      <select class="form-select qf-input" [(ngModel)]="formClase.id_entrenador" name="id_entrenador" required>
+        <option *ngFor="let e of entrenadores" [ngValue]="e.id">{{ e.nombre }} {{ e.apellido }}</option>
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small text-secondary">Horario *</label>
+      <select class="form-select qf-input" [(ngModel)]="formClase.id_horario" name="id_horario" required>
+        <option *ngFor="let h of horarios" [ngValue]="h.id">
+          {{ h.dia_semana }} ({{ h.hora_inicio }} - {{ h.hora_fin }})
+        </option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-secondary">Cupo máximo *</label>
+      <input
+        type="number"
+        min="1"
+        max="200"
+        class="form-control qf-input"
+        [(ngModel)]="formClase.cupo_maximo"
+        name="cupo_maximo"
+        required
+      />
+    </div>
+    <div class="col-12 d-flex justify-content-end gap-2">
+      <button type="button" class="btn btn-outline-secondary" (click)="mostrarFormClase = false">
+        Cancelar
+      </button>
+      <button type="submit" class="btn btn-primary">
+        {{ editandoClaseId ? 'Actualizar clase' : 'Guardar clase' }}
+      </button>
+    </div>
+  </form>
+</section>
+
+<!-- Registro rápido de asistencia a clase -->
+<section class="qf-card p-4 mb-4" *ngIf="auth.puedeEditarGestion()">
+  <h3 class="h6 fw-semibold mb-3">Registrar Asistencia a Clase (Control de Cupo)</h3>
+  <form (ngSubmit)="registrarAsistencia()" class="row g-3 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small text-secondary">Clase *</label>
+      <select class="form-select qf-input" [(ngModel)]="claseAsistenciaId" name="claseAsistenciaId" required>
+        <option *ngFor="let c of clases" [ngValue]="c.id">
+          {{ c.nombre_disciplina }} — {{ c.dia_semana }} {{ c.hora_inicio }} ({{ c.ocupados_hoy ?? 0 }}/{{
+            c.cupo_maximo
+          }})
+        </option>
+      </select>
+    </div>
+    <div class="col-md-4 position-relative">
+      <label class="form-label small text-secondary">Socio (nombre, correo o código) *</label>
+      <input
+        type="text"
+        class="form-control qf-input"
+        [(ngModel)]="codigoSocio"
+        (input)="buscarSocioClase()"
+        name="codigoSocio"
+        placeholder="Ej. Mingo, correo o QF-000004"
+        autocomplete="off"
+        required
+      />
+      <div
+        *ngIf="sociosCoincidentes.length > 0"
+        class="list-group position-absolute w-100 z-3 shadow mt-1"
+      >
+        <button
+          type="button"
+          class="list-group-item list-group-item-action bg-dark text-light border-secondary d-flex justify-content-between align-items-center"
+          *ngFor="let s of sociosCoincidentes"
+          (click)="seleccionarSocioClase(s)"
+        >
+          <div>
+            <div class="fw-semibold">#{{ s.id }} — {{ s.nombre }} {{ s.apellido }}</div>
+            <small class="text-secondary" *ngIf="s.correo">{{ s.correo }}</small>
+          </div>
+          <span class="badge" [class.text-bg-success]="s.vigente" [class.text-bg-danger]="!s.vigente">
+            {{ s.vigente ? 'Vigente' : 'Vencida' }}
+          </span>
+        </button>
+      </div>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-secondary">Fecha</label>
+      <input
+        type="date"
+        class="form-control qf-input"
+        [(ngModel)]="fechaAsistencia"
+        name="fechaAsistencia"
+      />
+    </div>
+    <div class="col-md-2">
+      <button type="submit" class="btn btn-success w-100">Inscribir</button>
+    </div>
+  </form>
+</section>
+
+<!-- Tabla de Clases -->
+<section class="qf-card p-3 mb-4">
+  <h3 class="h6 fw-semibold mb-3">Clases Disponibles</h3>
+  <div class="table-responsive">
+    <table class="table qf-table table-hover align-middle w-100">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Disciplina</th>
+          <th>Entrenador</th>
+          <th>Horario</th>
+          <th>Cupo Hoy</th>
+          <th *ngIf="auth.puedeEditarGestion()">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let c of clases">
+          <td>#{{ c.id }}</td>
+          <td class="fw-semibold">{{ c.nombre_disciplina }}</td>
+          <td>{{ c.entrenador_nombre }} {{ c.entrenador_apellido }}</td>
+          <td>{{ c.dia_semana }} · {{ c.hora_inicio }} - {{ c.hora_fin }}</td>
+          <td style="min-width: 150px">
+            <div class="d-flex justify-content-between small mb-1">
+              <span>{{ c.ocupados_hoy ?? 0 }} / {{ c.cupo_maximo }}</span>
+              <span
+                [class.text-danger]="(c.ocupados_hoy ?? 0) >= c.cupo_maximo"
+                [class.text-success]="(c.ocupados_hoy ?? 0) < c.cupo_maximo"
+              >
+                {{ (c.ocupados_hoy ?? 0) >= c.cupo_maximo ? 'Lleno' : 'Disponible' }}
+              </span>
+            </div>
+            <div class="progress" style="height: 6px">
+              <div
+                class="progress-bar"
+                [class.bg-danger]="(c.ocupados_hoy ?? 0) >= c.cupo_maximo"
+                [class.bg-success]="(c.ocupados_hoy ?? 0) < c.cupo_maximo"
+                [style.width.%]="porcentajeCupo(c)"
+              ></div>
+            </div>
+          </td>
+          <td *ngIf="auth.puedeEditarGestion()">
+            <div class="d-flex gap-1">
+              <button type="button" class="btn btn-outline-info btn-sm" (click)="editarClase(c)">
+                Editar
+              </button>
+              <button
+                *ngIf="auth.puedeEliminar()"
+                type="button"
+                class="btn btn-outline-danger btn-sm"
+                (click)="eliminarClase(c)"
+              >
+                Eliminar
+              </button>
+            </div>
+          </td>
+        </tr>
+        <tr *ngIf="clases.length === 0">
+          <td [attr.colspan]="auth.puedeEditarGestion() ? 6 : 5" class="text-center text-secondary py-3">
+            No hay clases disponibles
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Tabla de Asistencias a Clases -->
+<section class="qf-card p-3">
+  <h3 class="h6 fw-semibold mb-3">Historial de Asistencias a Clases</h3>
+  <div class="table-responsive">
+    <table class="table qf-table table-hover align-middle w-100">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Fecha</th>
+          <th>Clase</th>
+          <th>Horario</th>
+          <th>Socio</th>
+          <th *ngIf="auth.puedeEliminar()">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let a of asistencias">
+          <td>#{{ a.id }}</td>
+          <td>{{ a.fecha_asistencia }}</td>
+          <td class="fw-semibold">{{ a.nombre_disciplina }}</td>
+          <td>{{ a.dia_semana }} · {{ a.hora_inicio }} - {{ a.hora_fin }}</td>
+          <td>{{ a.nombre }} {{ a.apellido }} (#{{ a.id_cliente }})</td>
+          <td *ngIf="auth.puedeEliminar()">
+            <button
+              type="button"
+              class="btn btn-outline-danger btn-sm"
+              (click)="eliminarAsistenciaClase(a)"
+            >
+              Eliminar
+            </button>
+          </td>
+        </tr>
+        <tr *ngIf="asistencias.length === 0">
+          <td [attr.colspan]="auth.puedeEliminar() ? 6 : 5" class="text-center text-secondary py-3">
+            No hay asistencias registradas
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>

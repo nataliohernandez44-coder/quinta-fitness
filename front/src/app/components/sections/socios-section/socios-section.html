@@ -1,0 +1,255 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h2 class="h4 mb-1 fw-bold">Gestión de Socios</h2>
+    <p class="text-secondary mb-0 small">Registro, inscripción inicial y control de vigencia</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <button type="button" class="btn btn-outline-success btn-sm" (click)="exportarExcel()">
+      Exportar Excel
+    </button>
+    <button type="button" class="btn btn-outline-danger btn-sm" (click)="exportarPdf()">
+      Exportar PDF
+    </button>
+    <button
+      *ngIf="auth.puedeEditarGestion()"
+      type="button"
+      class="btn btn-primary btn-sm"
+      (click)="abrirNuevo()"
+    >
+      + Nuevo socio
+    </button>
+  </div>
+</div>
+
+<section class="qf-card p-4 mb-4" *ngIf="mostrarForm">
+  <h3 class="h6 fw-semibold mb-3">
+    {{ editandoId ? 'Editar socio #' + editandoId : 'Registrar nuevo socio con membresía' }}
+  </h3>
+  <form (ngSubmit)="guardarSocio()" class="row g-3">
+    <div class="col-md-4">
+      <label class="form-label small text-secondary">Nombre (solo letras) *</label>
+      <input
+        type="text"
+        class="form-control qf-input"
+        [(ngModel)]="formSocio.nombre"
+        (input)="onSoloLetras('nombre', $event)"
+        name="nombre"
+        required
+      />
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small text-secondary">Apellido (solo letras) *</label>
+      <input
+        type="text"
+        class="form-control qf-input"
+        [(ngModel)]="formSocio.apellido"
+        (input)="onSoloLetras('apellido', $event)"
+        name="apellido"
+        required
+      />
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small text-secondary">Correo *</label>
+      <input type="email" class="form-control qf-input" [(ngModel)]="formSocio.correo" name="correo" required />
+    </div>
+
+    <div class="col-md-3">
+      <label class="form-label small text-secondary">Teléfono (10 números)</label>
+      <input
+        type="tel"
+        inputmode="numeric"
+        maxlength="10"
+        class="form-control qf-input"
+        [(ngModel)]="formSocio.telefono"
+        (input)="onSoloNumeros('telefono', $event)"
+        name="telefono"
+        placeholder="Ej. 4831208726"
+      />
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small text-secondary">Fecha de nacimiento</label>
+      <input
+        type="date"
+        class="form-control qf-input"
+        [(ngModel)]="formSocio.fecha_nacimiento"
+        name="fecha_nacimiento"
+      />
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small text-secondary">Género</label>
+      <select class="form-select qf-input" [(ngModel)]="formSocio.genero" name="genero">
+        <option value="Masculino">Masculino</option>
+        <option value="Femenino">Femenino</option>
+        <option value="Otro">Otro</option>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small text-secondary">
+        Contraseña {{ editandoId ? '(opcional)' : '*' }}
+      </label>
+      <input
+        type="password"
+        class="form-control qf-input"
+        [(ngModel)]="formSocio.password"
+        name="password"
+        minlength="8"
+        [required]="!editandoId"
+        placeholder="Mayús, minús, núm y símbolo"
+      />
+      <small class="text-secondary d-block mt-1" style="font-size: 0.72rem">
+        Mín. 8 caracteres: 1 mayúscula, 1 minúscula, 1 número y 1 símbolo
+      </small>
+    </div>
+
+    <div class="col-md-4">
+      <label class="form-label small text-secondary">Contacto de emergencia (solo letras)</label>
+      <input
+        type="text"
+        class="form-control qf-input"
+        [(ngModel)]="formSocio.contacto_emergencia"
+        (input)="onSoloLetras('contacto_emergencia', $event)"
+        name="contacto_emergencia"
+      />
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small text-secondary">Teléfono de emergencia (10 números)</label>
+      <input
+        type="tel"
+        inputmode="numeric"
+        maxlength="10"
+        class="form-control qf-input"
+        [(ngModel)]="formSocio.telefono_emergencia"
+        (input)="onSoloNumeros('telefono_emergencia', $event)"
+        name="telefono_emergencia"
+        placeholder="Ej. 4831208726"
+      />
+    </div>
+    <div class="col-md-4" *ngIf="editandoId">
+      <label class="form-label small text-secondary">Estatus</label>
+      <select class="form-select qf-input" [(ngModel)]="formSocio.estatus" name="estatus">
+        <option [ngValue]="1">Activo</option>
+        <option [ngValue]="0">Inactivo</option>
+      </select>
+    </div>
+
+    <ng-container *ngIf="!editandoId">
+      <div class="col-12">
+        <hr class="border-secondary my-1" />
+        <p class="small text-info mb-0 fw-semibold">Inscripción y Pago Inicial (Requerido)</p>
+      </div>
+      <div class="col-md-5">
+        <label class="form-label small text-secondary">Membresía *</label>
+        <select
+          class="form-select qf-input"
+          [(ngModel)]="formSocio.id_membresia"
+          name="id_membresia"
+          required
+        >
+          <option *ngFor="let m of membresias" [ngValue]="m.id">
+            {{ m.nombre_membresia }} — ${{ m.costo }} ({{ m.duracion_dias }} días)
+          </option>
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small text-secondary">Método de pago *</label>
+        <select
+          class="form-select qf-input"
+          [(ngModel)]="formSocio.metodo_pago"
+          name="metodo_pago"
+          required
+        >
+          <option *ngFor="let mp of metodosPago" [value]="mp">{{ mp }}</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small text-secondary">Fecha inicio</label>
+        <input
+          type="date"
+          class="form-control qf-input"
+          [(ngModel)]="formSocio.fecha_inicio"
+          name="fecha_inicio"
+        />
+      </div>
+      <div class="col-12" *ngIf="membresiaSeleccionada as plan">
+        <div class="alert alert-info py-2 px-3 mb-0 small bg-dark border-info text-info">
+          Se registrará inscripción a <strong>{{ plan.nombre_membresia }}</strong> por
+          <strong>${{ plan.costo }}</strong> ({{ plan.duracion_dias }} días).
+        </div>
+      </div>
+    </ng-container>
+
+    <div class="col-12 d-flex justify-content-end gap-2 mt-3">
+      <button type="button" class="btn btn-outline-secondary" (click)="cancelarForm()">Cancelar</button>
+      <button type="submit" class="btn btn-primary">
+        {{ editandoId ? 'Actualizar socio' : 'Guardar socio e inscripción' }}
+      </button>
+    </div>
+  </form>
+</section>
+
+<section class="qf-card p-3">
+  <div class="table-responsive">
+    <table class="table qf-table table-hover align-middle w-100">
+      <thead>
+        <tr>
+          <th>Código</th>
+          <th>Nombre completo</th>
+          <th>Correo</th>
+          <th>Teléfono</th>
+          <th>Membresía</th>
+          <th>Vigencia</th>
+          <th>Estatus</th>
+          <th *ngIf="auth.puedeEditarGestion()">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let s of socios">
+          <td><span class="badge text-bg-secondary">#{{ s.id }}</span></td>
+          <td class="fw-semibold">{{ s.nombre }} {{ s.apellido }}</td>
+          <td>{{ s.correo }}</td>
+          <td>{{ s.telefono || '—' }}</td>
+          <td>{{ s.nombre_membresia || 'Sin plan' }}</td>
+          <td>
+            <span
+              class="badge"
+              [class.text-bg-success]="s.vigente"
+              [class.text-bg-danger]="!s.vigente"
+            >
+              {{ s.vigente ? 'Vigente' : 'Vencida' }}
+            </span>
+            <small class="d-block text-secondary" *ngIf="s.fecha_fin">Hasta {{ s.fecha_fin }}</small>
+          </td>
+          <td>
+            <span
+              class="badge"
+              [class.text-bg-info]="s.estatus === 1"
+              [class.text-bg-secondary]="s.estatus !== 1"
+            >
+              {{ s.estatus === 1 ? 'Activo' : 'Inactivo' }}
+            </span>
+          </td>
+          <td *ngIf="auth.puedeEditarGestion()">
+            <div class="d-flex gap-1">
+              <button type="button" class="btn btn-outline-info btn-sm" (click)="editarSocio(s)">
+                Editar
+              </button>
+              <button
+                *ngIf="auth.puedeEliminar()"
+                type="button"
+                class="btn btn-outline-danger btn-sm"
+                (click)="eliminarSocio(s)"
+              >
+                Eliminar
+              </button>
+            </div>
+          </td>
+        </tr>
+        <tr *ngIf="!cargando && socios.length === 0">
+          <td [attr.colspan]="auth.puedeEditarGestion() ? 8 : 7" class="text-center text-secondary py-3">
+            No hay socios registrados
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>

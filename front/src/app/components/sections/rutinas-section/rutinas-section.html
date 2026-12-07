@@ -1,0 +1,243 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h2 class="h4 mb-1 fw-bold">Rutinas de Entrenamiento</h2>
+    <p class="text-secondary mb-0 small">Asignación personalizada de ejercicios, series y pesos</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <button type="button" class="btn btn-outline-success btn-sm" (click)="exportarExcel()">
+      Exportar Excel
+    </button>
+    <button type="button" class="btn btn-outline-danger btn-sm" (click)="exportarPdf()">
+      Exportar PDF
+    </button>
+    <button
+      *ngIf="auth.puedeEditarGestion()"
+      type="button"
+      class="btn btn-primary btn-sm"
+      (click)="abrirNueva()"
+    >
+      + Nueva rutina
+    </button>
+  </div>
+</div>
+
+<!-- Formulario Rutina -->
+<section class="qf-card p-4 mb-4" *ngIf="mostrarForm">
+  <h3 class="h6 fw-semibold mb-3">{{ editandoId ? 'Editar rutina' : 'Crear nueva rutina' }}</h3>
+  <form (ngSubmit)="guardar()" class="row g-3">
+    <div class="col-md-4">
+      <label class="form-label small text-secondary">Nombre de la rutina *</label>
+      <input
+        type="text"
+        class="form-control qf-input"
+        [(ngModel)]="formRutina.nombre_rutina"
+        name="nombre_rutina"
+        required
+      />
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small text-secondary">Socio *</label>
+      <select class="form-select qf-input" [(ngModel)]="formRutina.id_cliente" name="id_cliente" required>
+        <option *ngFor="let s of socios" [ngValue]="s.id">#{{ s.id }} — {{ s.nombre }} {{ s.apellido }}</option>
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small text-secondary">Entrenador *</label>
+      <select
+        class="form-select qf-input"
+        [(ngModel)]="formRutina.id_entrenador"
+        name="id_entrenador"
+        required
+      >
+        <option *ngFor="let e of entrenadores" [ngValue]="e.id">{{ e.nombre }} {{ e.apellido }}</option>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small text-secondary">Fecha asignación *</label>
+      <input
+        type="date"
+        class="form-control qf-input"
+        [(ngModel)]="formRutina.fecha_asignacion"
+        name="fecha_asignacion"
+        required
+      />
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small text-secondary">Fecha vencimiento</label>
+      <input
+        type="date"
+        class="form-control qf-input"
+        [(ngModel)]="formRutina.fecha_vencimiento"
+        name="fecha_vencimiento"
+      />
+    </div>
+
+    <div class="col-12 mt-3">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="small fw-semibold text-info">Ejercicios de la rutina *</span>
+        <button type="button" class="btn btn-outline-info btn-sm" (click)="agregarDetalle()">
+          + Agregar ejercicio
+        </button>
+      </div>
+
+      <div
+        class="row g-2 align-items-end mb-2"
+        *ngFor="let d of formRutina.detalles; let i = index"
+      >
+        <div class="col-md-4">
+          <label class="form-label small text-secondary" *ngIf="i === 0">Ejercicio</label>
+          <select
+            class="form-select qf-input"
+            [(ngModel)]="d.id_ejercicio"
+            [name]="'ej_' + i"
+            required
+          >
+            <option *ngFor="let ej of ejercicios" [ngValue]="ej.id">
+              {{ ej.nombre_ejercicio }} ({{ ej.grupo_muscular || 'General' }})
+            </option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small text-secondary" *ngIf="i === 0">Series</label>
+          <input
+            type="number"
+            min="1"
+            max="20"
+            class="form-control qf-input"
+            [(ngModel)]="d.series"
+            [name]="'ser_' + i"
+            required
+          />
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small text-secondary" *ngIf="i === 0">Repeticiones</label>
+          <input
+            type="number"
+            min="1"
+            max="100"
+            class="form-control qf-input"
+            [(ngModel)]="d.repeticiones"
+            [name]="'rep_' + i"
+            required
+          />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small text-secondary" *ngIf="i === 0">Peso sugerido</label>
+          <input
+            type="text"
+            class="form-control qf-input"
+            [(ngModel)]="d.peso_sugerido"
+            [name]="'peso_' + i"
+            placeholder="Ej. 20 kg"
+          />
+        </div>
+        <div class="col-md-1">
+          <button type="button" class="btn btn-outline-danger w-100" (click)="quitarDetalle(i)">
+            ×
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 d-flex justify-content-end gap-2 mt-3">
+      <button type="button" class="btn btn-outline-secondary" (click)="mostrarForm = false">
+        Cancelar
+      </button>
+      <button type="submit" class="btn btn-primary">
+        {{ editandoId ? 'Actualizar rutina' : 'Guardar rutina' }}
+      </button>
+    </div>
+  </form>
+</section>
+
+<!-- Detalle expandido -->
+<section class="qf-card p-4 mb-4 border-info" *ngIf="rutinaSeleccionada as r">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h3 class="h6 fw-bold mb-0">{{ r.nombre_rutina }}</h3>
+      <small class="text-secondary">
+        Socio: {{ r.socio_nombre }} {{ r.socio_apellido }} · Entrenador: {{ r.entrenador_nombre }}
+        {{ r.entrenador_apellido }}
+      </small>
+    </div>
+    <button type="button" class="btn btn-outline-secondary btn-sm" (click)="rutinaSeleccionada = null">
+      Cerrar
+    </button>
+  </div>
+  <div class="table-responsive">
+    <table class="table qf-table table-sm mb-0">
+      <thead>
+        <tr>
+          <th>Ejercicio</th>
+          <th>Grupo muscular</th>
+          <th>Series</th>
+          <th>Repeticiones</th>
+          <th>Peso sugerido</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let d of r.detalles">
+          <td class="fw-semibold">{{ d.nombre_ejercicio }}</td>
+          <td>{{ d.grupo_muscular || '—' }}</td>
+          <td>{{ d.series }}</td>
+          <td>{{ d.repeticiones }}</td>
+          <td>{{ d.peso_sugerido || '—' }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Tabla de Rutinas -->
+<section class="qf-card p-3">
+  <div class="table-responsive">
+    <table id="tablaRutinas" class="table qf-table table-hover align-middle w-100">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Rutina</th>
+          <th>Socio</th>
+          <th>Entrenador</th>
+          <th>Asignación</th>
+          <th>Vencimiento</th>
+          <th>Ejercicios</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let r of rutinas">
+          <td>#{{ r.id }}</td>
+          <td class="fw-semibold">{{ r.nombre_rutina }}</td>
+          <td>{{ r.socio_nombre }} {{ r.socio_apellido }}</td>
+          <td>{{ r.entrenador_nombre }} {{ r.entrenador_apellido }}</td>
+          <td>{{ r.fecha_asignacion }}</td>
+          <td>{{ r.fecha_vencimiento || '—' }}</td>
+          <td><span class="badge text-bg-info">{{ r.detalles.length || 0 }}</span></td>
+          <td>
+            <div class="d-flex gap-1">
+              <button type="button" class="btn btn-outline-light btn-sm" (click)="verDetalle(r)">
+                Ver
+              </button>
+              <button
+                *ngIf="auth.puedeEditarGestion()"
+                type="button"
+                class="btn btn-outline-info btn-sm"
+                (click)="editar(r)"
+              >
+                Editar
+              </button>
+              <button
+                *ngIf="auth.puedeEliminar()"
+                type="button"
+                class="btn btn-outline-danger btn-sm"
+                (click)="eliminar(r)"
+              >
+                Eliminar
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>

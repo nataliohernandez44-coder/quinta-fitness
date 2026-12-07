@@ -1,0 +1,113 @@
+<div class="dash-layout" *ngIf="sesion?.usuario as usuario">
+  <aside class="sidebar">
+    <div>
+      <div class="brand">
+        <div class="brand-badge">QF</div>
+        <div>
+          <h2 class="h6 mb-0 fw-bold text-white">Quinta Fitness</h2>
+          <span class="small text-secondary">{{ sesion?.rol || 'Usuario' }}</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu mt-3">
+        <button
+          type="button"
+          class="nav-item"
+          *ngFor="let item of navVisibles"
+          [class.active]="vistaActual === item.id"
+          (click)="cambiarVista(item.id)"
+        >
+          {{ item.label }}
+        </button>
+      </nav>
+    </div>
+
+    <div class="pt-3 border-top border-secondary">
+      <div class="small text-secondary mb-2 text-truncate">
+        {{ usuario.nombre }} {{ usuario.apellido }}
+      </div>
+      <button type="button" class="btn btn-outline-danger btn-sm w-100" (click)="logout()">
+        Cerrar sesión
+      </button>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <ng-container *ngIf="vistaActual === 'inicio'">
+      <header class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+          <h1 class="h4 mb-1 fw-bold">Hola, {{ usuario.nombre }} {{ usuario.apellido }}</h1>
+          <p class="text-secondary mb-0 small">{{ usuario.correo }}</p>
+        </div>
+        <span class="badge text-bg-info fs-6 px-3 py-2">{{ sesion?.rol }}</span>
+      </header>
+
+      <section class="row g-3 mb-4">
+        <div class="col-6 col-md-4 col-xl">
+          <div class="qf-card p-3 h-100">
+            <span class="small text-secondary d-block">Socios registrados</span>
+            <strong class="fs-3 text-white">{{ resumen.socios }}</strong>
+          </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl">
+          <div class="qf-card p-3 h-100">
+            <span class="small text-secondary d-block">Membresías vigentes</span>
+            <strong class="fs-3 text-success">{{ resumen.vigentes }}</strong>
+          </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl">
+          <div class="qf-card p-3 h-100">
+            <span class="small text-secondary d-block">Dentro ahora</span>
+            <strong class="fs-3 text-info">{{ resumen.dentro }}</strong>
+          </div>
+        </div>
+        <div class="col-6 col-md-6 col-xl">
+          <div class="qf-card p-3 h-100">
+            <span class="small text-secondary d-block">Pagos registrados</span>
+            <strong class="fs-3 text-warning">{{ resumen.pagos }}</strong>
+          </div>
+        </div>
+        <div class="col-12 col-md-6 col-xl">
+          <div class="qf-card p-3 h-100">
+            <span class="small text-secondary d-block">Clases grupales</span>
+            <strong class="fs-3 text-primary">{{ resumen.clases }}</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="row g-3">
+        <div class="col-lg-8">
+          <div class="qf-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h3 class="h6 fw-semibold mb-0">Accesos de los últimos 7 días</h3>
+              <span class="small text-secondary">Entradas, salidas y denegados</span>
+            </div>
+            <div style="height: 280px">
+              <canvas #graficaAccesosCanvas></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="qf-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h3 class="h6 fw-semibold mb-0">Vigencia de socios</h3>
+              <span class="small text-secondary">Activos vs vencidos</span>
+            </div>
+            <div style="height: 280px">
+              <canvas #graficaVigenciaCanvas></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+    </ng-container>
+
+    <app-socios-section *ngIf="vistaActual === 'socios'"></app-socios-section>
+    <app-planes-pagos-section *ngIf="vistaActual === 'planes-pagos'"></app-planes-pagos-section>
+    <app-asistencias-section *ngIf="vistaActual === 'asistencias'"></app-asistencias-section>
+    <app-clases-section *ngIf="vistaActual === 'clases'"></app-clases-section>
+    <app-entrenadores-section *ngIf="vistaActual === 'entrenadores'"></app-entrenadores-section>
+    <app-rutinas-section *ngIf="vistaActual === 'rutinas'"></app-rutinas-section>
+    <app-usuarios-section *ngIf="vistaActual === 'usuarios'"></app-usuarios-section>
+    <app-catalogos-section *ngIf="vistaActual === 'catalogos'"></app-catalogos-section>
+  </main>
+</div>

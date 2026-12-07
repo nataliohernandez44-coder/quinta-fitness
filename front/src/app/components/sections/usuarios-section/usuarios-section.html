@@ -1,0 +1,155 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h2 class="h4 mb-1 fw-bold">Gestión de Usuarios</h2>
+    <p class="text-secondary mb-0 small">Cuentas del sistema, roles asignados y estatus de acceso</p>
+  </div>
+  <button
+    *ngIf="auth.esAdmin()"
+    type="button"
+    class="btn btn-primary btn-sm"
+    (click)="abrirNuevo()"
+  >
+    + Nuevo usuario
+  </button>
+</div>
+
+<section class="qf-card p-4 mb-4" *ngIf="mostrarForm">
+  <h3 class="h6 fw-semibold mb-3">
+    {{ editandoId ? 'Editar usuario #' + editandoId : 'Registrar usuario' }}
+  </h3>
+  <form (ngSubmit)="guardarUsuario()" class="row g-3">
+    <div class="col-md-4">
+      <label class="form-label small text-secondary">Nombre (solo letras) *</label>
+      <input
+        type="text"
+        class="form-control qf-input"
+        [(ngModel)]="formUsuario.nombre"
+        (input)="onSoloLetras('nombre', $event)"
+        name="nombre"
+        placeholder="Ej. Tania Paola"
+        required
+      />
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small text-secondary">Apellido (solo letras) *</label>
+      <input
+        type="text"
+        class="form-control qf-input"
+        [(ngModel)]="formUsuario.apellido"
+        (input)="onSoloLetras('apellido', $event)"
+        name="apellido"
+        placeholder="Ej. Rosales"
+        required
+      />
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small text-secondary">Correo *</label>
+      <input
+        type="email"
+        class="form-control qf-input"
+        [(ngModel)]="formUsuario.correo"
+        name="correo"
+        placeholder="correo@quintafitness.com"
+        required
+      />
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small text-secondary">Teléfono (10 números)</label>
+      <input
+        type="tel"
+        inputmode="numeric"
+        maxlength="10"
+        class="form-control qf-input"
+        [(ngModel)]="formUsuario.telefono"
+        (input)="onSoloNumeros($event)"
+        name="telefono"
+        placeholder="Ej. 4831208726"
+      />
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small text-secondary">Rol *</label>
+      <select class="form-select qf-input" [(ngModel)]="formUsuario.id_rol" name="id_rol" required>
+        <option *ngFor="let r of roles" [ngValue]="r.id">{{ r.nombre_rol }}</option>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small text-secondary">Estatus</label>
+      <select class="form-select qf-input" [(ngModel)]="formUsuario.estatus" name="estatus">
+        <option [ngValue]="1">Activo</option>
+        <option [ngValue]="0">Inactivo</option>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small text-secondary">
+        Contraseña {{ editandoId ? '(opcional)' : '*' }}
+      </label>
+      <input
+        type="password"
+        class="form-control qf-input"
+        [(ngModel)]="formUsuario.password"
+        name="password"
+        minlength="8"
+        [required]="!editandoId"
+        placeholder="Mayús, minús, núm y símbolo"
+      />
+      <small class="text-secondary d-block mt-1" style="font-size: 0.72rem">
+        Mín. 8 caracteres: 1 mayúscula, 1 minúscula, 1 número y 1 símbolo (ej. Gym2026#)
+      </small>
+    </div>
+    <div class="col-12 d-flex justify-content-end gap-2">
+      <button type="button" class="btn btn-outline-secondary" (click)="cancelarForm()">Cancelar</button>
+      <button type="submit" class="btn btn-primary">
+        {{ editandoId ? 'Actualizar' : 'Guardar usuario' }}
+      </button>
+    </div>
+  </form>
+</section>
+
+<section class="qf-card p-3">
+  <div class="table-responsive">
+    <table class="table qf-table table-hover align-middle w-100">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Usuario</th>
+          <th>Correo</th>
+          <th>Teléfono</th>
+          <th>Rol</th>
+          <th>Estatus</th>
+          <th>Registro</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let u of usuarios">
+          <td>#{{ u.id }}</td>
+          <td class="fw-semibold">{{ u.nombre }} {{ u.apellido }}</td>
+          <td>{{ u.correo }}</td>
+          <td>{{ u.telefono || '—' }}</td>
+          <td><span class="badge text-bg-info">{{ u.nombre_rol }}</span></td>
+          <td>
+            <span class="badge" [class.text-bg-success]="u.estatus === 1" [class.text-bg-secondary]="u.estatus !== 1">
+              {{ u.estatus === 1 ? 'Activo' : 'Inactivo' }}
+            </span>
+          </td>
+          <td>{{ u.fecha_registro || '—' }}</td>
+          <td>
+            <div class="d-flex gap-1" *ngIf="auth.esAdmin()">
+              <button type="button" class="btn btn-outline-info btn-sm" (click)="editarUsuario(u)">
+                Editar
+              </button>
+              <button type="button" class="btn btn-outline-danger btn-sm" (click)="eliminarUsuario(u)">
+                Eliminar
+              </button>
+            </div>
+          </td>
+        </tr>
+        <tr *ngIf="!cargando && usuarios.length === 0">
+          <td colspan="8" class="text-center text-secondary py-3">
+            No hay usuarios registrados
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>

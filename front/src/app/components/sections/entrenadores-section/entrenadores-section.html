@@ -1,0 +1,171 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h2 class="h4 mb-1 fw-bold">Entrenadores</h2>
+    <p class="text-secondary mb-0 small">Gestión de instructores, especialidades y horarios laborales</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <button type="button" class="btn btn-outline-success btn-sm" (click)="exportarExcel()">
+      Exportar Excel
+    </button>
+    <button type="button" class="btn btn-outline-danger btn-sm" (click)="exportarPdf()">
+      Exportar PDF
+    </button>
+    <button
+      *ngIf="auth.esAdmin()"
+      type="button"
+      class="btn btn-primary btn-sm"
+      (click)="abrirNuevo()"
+    >
+      + Nuevo entrenador
+    </button>
+  </div>
+</div>
+
+<section class="qf-card p-4 mb-4" *ngIf="mostrarForm">
+  <h3 class="h6 fw-semibold mb-3">{{ editandoId ? 'Editar entrenador' : 'Registrar entrenador' }}</h3>
+  <form (ngSubmit)="guardar()" class="row g-3">
+    <div class="col-md-4">
+      <label class="form-label small text-secondary">Nombre (solo letras) *</label>
+      <input
+        type="text"
+        class="form-control qf-input"
+        [(ngModel)]="formEntrenador.nombre"
+        (input)="onSoloLetras('nombre', $event)"
+        name="nombre"
+        required
+      />
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small text-secondary">Apellido (solo letras) *</label>
+      <input
+        type="text"
+        class="form-control qf-input"
+        [(ngModel)]="formEntrenador.apellido"
+        (input)="onSoloLetras('apellido', $event)"
+        name="apellido"
+        required
+      />
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small text-secondary">Correo *</label>
+      <input type="email" class="form-control qf-input" [(ngModel)]="formEntrenador.correo" name="correo" required />
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small text-secondary">Teléfono (10 números)</label>
+      <input
+        type="tel"
+        inputmode="numeric"
+        maxlength="10"
+        class="form-control qf-input"
+        [(ngModel)]="formEntrenador.telefono"
+        (input)="onSoloNumeros($event)"
+        name="telefono"
+        placeholder="Ej. 4831208726"
+      />
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small text-secondary">Especialidad</label>
+      <input
+        type="text"
+        class="form-control qf-input"
+        [(ngModel)]="formEntrenador.especialidad"
+        name="especialidad"
+        placeholder="Ej. CrossFit / Fuerza"
+      />
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small text-secondary">Horario laboral</label>
+      <input
+        type="text"
+        class="form-control qf-input"
+        [(ngModel)]="formEntrenador.horario_laboral"
+        name="horario_laboral"
+        placeholder="Ej. Lun-Vie 7am-3pm"
+      />
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small text-secondary">
+        Contraseña {{ editandoId ? '(opcional)' : '(default 123456)' }}
+      </label>
+      <input
+        type="password"
+        class="form-control qf-input"
+        [(ngModel)]="formEntrenador.password"
+        name="password"
+        minlength="8"
+        placeholder="Mayús, minús, núm y símbolo"
+      />
+      <small class="text-secondary d-block mt-1" style="font-size: 0.72rem">
+        Si escribes una: mín. 8 caracteres, mayús, minús, núm y símbolo
+      </small>
+    </div>
+    <div class="col-md-3" *ngIf="editandoId">
+      <label class="form-label small text-secondary">Estatus</label>
+      <select class="form-select qf-input" [(ngModel)]="formEntrenador.estatus" name="estatus">
+        <option [ngValue]="1">Activo</option>
+        <option [ngValue]="0">Inactivo</option>
+      </select>
+    </div>
+    <div class="col-12 d-flex justify-content-end gap-2">
+      <button type="button" class="btn btn-outline-secondary" (click)="mostrarForm = false">
+        Cancelar
+      </button>
+      <button type="submit" class="btn btn-primary">
+        {{ editandoId ? 'Actualizar' : 'Guardar entrenador' }}
+      </button>
+    </div>
+  </form>
+</section>
+
+<section class="qf-card p-3">
+  <div class="table-responsive">
+    <table class="table qf-table table-hover align-middle w-100">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Entrenador</th>
+          <th>Correo</th>
+          <th>Teléfono</th>
+          <th>Especialidad</th>
+          <th>Horario</th>
+          <th>Estatus</th>
+          <th *ngIf="auth.esAdmin()">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let e of entrenadores">
+          <td>#{{ e.id }}</td>
+          <td class="fw-semibold">{{ e.nombre }} {{ e.apellido }}</td>
+          <td>{{ e.correo }}</td>
+          <td>{{ e.telefono || '—' }}</td>
+          <td>{{ e.especialidad || '—' }}</td>
+          <td>{{ e.horario_laboral || '—' }}</td>
+          <td>
+            <span
+              class="badge"
+              [class.text-bg-success]="e.estatus === 1"
+              [class.text-bg-secondary]="e.estatus !== 1"
+            >
+              {{ e.estatus === 1 ? 'Activo' : 'Inactivo' }}
+            </span>
+          </td>
+          <td *ngIf="auth.esAdmin()">
+            <div class="d-flex gap-1">
+              <button type="button" class="btn btn-outline-info btn-sm" (click)="editar(e)">
+                Editar
+              </button>
+              <button type="button" class="btn btn-outline-danger btn-sm" (click)="eliminar(e)">
+                Eliminar
+              </button>
+            </div>
+          </td>
+        </tr>
+        <tr *ngIf="!cargando && entrenadores.length === 0">
+          <td [attr.colspan]="auth.esAdmin() ? 8 : 7" class="text-center text-secondary py-3">
+            No hay entrenadores registrados
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>

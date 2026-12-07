@@ -1,0 +1,397 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h2 class="h4 mb-1 fw-bold">Catálogos del Gimnasio</h2>
+    <p class="text-secondary mb-0 small">Administración de disciplinas, horarios y ejercicios</p>
+  </div>
+  <div class="btn-group">
+    <button
+      type="button"
+      class="btn btn-sm"
+      [class.btn-primary]="tab === 'disciplinas'"
+      [class.btn-outline-secondary]="tab !== 'disciplinas'"
+      (click)="cambiarTab('disciplinas')"
+    >
+      Disciplinas
+    </button>
+    <button
+      type="button"
+      class="btn btn-sm"
+      [class.btn-primary]="tab === 'horarios'"
+      [class.btn-outline-secondary]="tab !== 'horarios'"
+      (click)="cambiarTab('horarios')"
+    >
+      Horarios
+    </button>
+    <button
+      type="button"
+      class="btn btn-sm"
+      [class.btn-primary]="tab === 'ejercicios'"
+      [class.btn-outline-secondary]="tab !== 'ejercicios'"
+      (click)="cambiarTab('ejercicios')"
+    >
+      Ejercicios
+    </button>
+    <button
+      *ngIf="auth.esAdmin()"
+      type="button"
+      class="btn btn-sm"
+      [class.btn-primary]="tab === 'roles'"
+      [class.btn-outline-secondary]="tab !== 'roles'"
+      (click)="cambiarTab('roles')"
+    >
+      Roles
+    </button>
+  </div>
+</div>
+
+<!-- TAB DISCIPLINAS -->
+<ng-container *ngIf="tab === 'disciplinas'">
+  <section class="qf-card p-4 mb-4" *ngIf="auth.puedeEditarGestion()">
+    <h3 class="h6 fw-semibold mb-3">
+      {{ editandoDisciplinaId ? 'Editar disciplina' : 'Nueva disciplina' }}
+    </h3>
+    <form (ngSubmit)="guardarDisciplina()" class="row g-3 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label small text-secondary">Nombre *</label>
+        <input
+          type="text"
+          class="form-control qf-input"
+          [(ngModel)]="formDisciplina.nombre_disciplina"
+          name="nombre_disciplina"
+          required
+        />
+      </div>
+      <div class="col-md-5">
+        <label class="form-label small text-secondary">Descripción</label>
+        <input
+          type="text"
+          class="form-control qf-input"
+          [(ngModel)]="formDisciplina.descripcion"
+          name="descripcion"
+        />
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-fill">
+          {{ editandoDisciplinaId ? 'Actualizar' : 'Guardar' }}
+        </button>
+        <button
+          *ngIf="editandoDisciplinaId"
+          type="button"
+          class="btn btn-outline-secondary"
+          (click)="cancelarDisciplina()"
+        >
+          Cancelar
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section class="qf-card p-3">
+    <div class="table-responsive">
+      <table id="tablaDisciplinas" class="table qf-table table-hover align-middle w-100">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Disciplina</th>
+            <th>Descripción</th>
+            <th *ngIf="auth.puedeEditarGestion()">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let d of disciplinas">
+            <td>#{{ d.id }}</td>
+            <td class="fw-semibold">{{ d.nombre_disciplina }}</td>
+            <td>{{ d.descripcion || '—' }}</td>
+            <td *ngIf="auth.puedeEditarGestion()">
+              <div class="d-flex gap-1">
+                <button type="button" class="btn btn-outline-info btn-sm" (click)="editarDisciplina(d)">
+                  Editar
+                </button>
+                <button
+                  *ngIf="auth.puedeEliminar()"
+                  type="button"
+                  class="btn btn-outline-danger btn-sm"
+                  (click)="eliminarDisciplina(d)"
+                >
+                  Eliminar
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</ng-container>
+
+<!-- TAB HORARIOS -->
+<ng-container *ngIf="tab === 'horarios'">
+  <section class="qf-card p-4 mb-4" *ngIf="auth.puedeEditarGestion()">
+    <h3 class="h6 fw-semibold mb-3">
+      {{ editandoHorarioId ? 'Editar horario' : 'Nuevo horario' }}
+    </h3>
+    <form (ngSubmit)="guardarHorario()" class="row g-3 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label small text-secondary">Día *</label>
+        <select class="form-select qf-input" [(ngModel)]="formHorario.dia_semana" name="dia_semana" required>
+          <option *ngFor="let dia of diasSemana" [value]="dia">{{ dia }}</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small text-secondary">Hora inicio *</label>
+        <input
+          type="time"
+          class="form-control qf-input"
+          [(ngModel)]="formHorario.hora_inicio"
+          name="hora_inicio"
+          required
+        />
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small text-secondary">Hora fin *</label>
+        <input
+          type="time"
+          class="form-control qf-input"
+          [(ngModel)]="formHorario.hora_fin"
+          name="hora_fin"
+          required
+        />
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-fill">
+          {{ editandoHorarioId ? 'Actualizar' : 'Guardar' }}
+        </button>
+        <button
+          *ngIf="editandoHorarioId"
+          type="button"
+          class="btn btn-outline-secondary"
+          (click)="cancelarHorario()"
+        >
+          Cancelar
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section class="qf-card p-3">
+    <div class="table-responsive">
+      <table id="tablaHorarios" class="table qf-table table-hover align-middle w-100">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Día</th>
+            <th>Inicio</th>
+            <th>Fin</th>
+            <th *ngIf="auth.puedeEditarGestion()">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let h of horarios">
+            <td>#{{ h.id }}</td>
+            <td class="fw-semibold">{{ h.dia_semana }}</td>
+            <td>{{ h.hora_inicio }}</td>
+            <td>{{ h.hora_fin }}</td>
+            <td *ngIf="auth.puedeEditarGestion()">
+              <div class="d-flex gap-1">
+                <button type="button" class="btn btn-outline-info btn-sm" (click)="editarHorario(h)">
+                  Editar
+                </button>
+                <button
+                  *ngIf="auth.puedeEliminar()"
+                  type="button"
+                  class="btn btn-outline-danger btn-sm"
+                  (click)="eliminarHorario(h)"
+                >
+                  Eliminar
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</ng-container>
+
+<!-- TAB EJERCICIOS -->
+<ng-container *ngIf="tab === 'ejercicios'">
+  <section class="qf-card p-4 mb-4" *ngIf="auth.puedeEditarGestion()">
+    <h3 class="h6 fw-semibold mb-3">
+      {{ editandoEjercicioId ? 'Editar ejercicio' : 'Nuevo ejercicio' }}
+    </h3>
+    <form (ngSubmit)="guardarEjercicio()" class="row g-3 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label small text-secondary">Nombre *</label>
+        <input
+          type="text"
+          class="form-control qf-input"
+          [(ngModel)]="formEjercicio.nombre_ejercicio"
+          name="nombre_ejercicio"
+          required
+        />
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small text-secondary">Grupo muscular</label>
+        <input
+          type="text"
+          class="form-control qf-input"
+          [(ngModel)]="formEjercicio.grupo_muscular"
+          name="grupo_muscular"
+          placeholder="Ej. Pecho"
+        />
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small text-secondary">Descripción técnica</label>
+        <input
+          type="text"
+          class="form-control qf-input"
+          [(ngModel)]="formEjercicio.descripcion_tecnica"
+          name="descripcion_tecnica"
+        />
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small text-secondary">URL Video</label>
+        <input
+          type="text"
+          class="form-control qf-input"
+          [(ngModel)]="formEjercicio.url_video"
+          name="url_video"
+        />
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-fill">
+          {{ editandoEjercicioId ? 'Actualizar' : 'Guardar' }}
+        </button>
+        <button
+          *ngIf="editandoEjercicioId"
+          type="button"
+          class="btn btn-outline-secondary"
+          (click)="cancelarEjercicio()"
+        >
+          Cancelar
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section class="qf-card p-3">
+    <div class="table-responsive">
+      <table id="tablaEjercicios" class="table qf-table table-hover align-middle w-100">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Ejercicio</th>
+            <th>Grupo muscular</th>
+            <th>Descripción técnica</th>
+            <th>Video</th>
+            <th *ngIf="auth.puedeEditarGestion()">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let e of ejercicios">
+            <td>#{{ e.id }}</td>
+            <td class="fw-semibold">{{ e.nombre_ejercicio }}</td>
+            <td>{{ e.grupo_muscular || '—' }}</td>
+            <td>{{ e.descripcion_tecnica || '—' }}</td>
+            <td>
+              <a *ngIf="e.url_video" [href]="e.url_video" target="_blank" class="link-info small">
+                Ver video
+              </a>
+              <span *ngIf="!e.url_video">—</span>
+            </td>
+            <td *ngIf="auth.puedeEditarGestion()">
+              <div class="d-flex gap-1">
+                <button type="button" class="btn btn-outline-info btn-sm" (click)="editarEjercicio(e)">
+                  Editar
+                </button>
+                <button
+                  *ngIf="auth.puedeEliminar()"
+                  type="button"
+                  class="btn btn-outline-danger btn-sm"
+                  (click)="eliminarEjercicio(e)"
+                >
+                  Eliminar
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</ng-container>
+
+<!-- TAB ROLES -->
+<ng-container *ngIf="tab === 'roles'">
+  <section class="qf-card p-4 mb-4" *ngIf="auth.esAdmin()">
+    <h3 class="h6 fw-semibold mb-3">
+      {{ editandoRolId ? 'Editar rol' : 'Nuevo rol' }}
+    </h3>
+    <form (ngSubmit)="guardarRol()" class="row g-3 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label small text-secondary">Nombre del rol *</label>
+        <input
+          type="text"
+          class="form-control qf-input"
+          [(ngModel)]="formRol.nombre_rol"
+          name="nombre_rol"
+          required
+        />
+      </div>
+      <div class="col-md-5">
+        <label class="form-label small text-secondary">Descripción</label>
+        <input
+          type="text"
+          class="form-control qf-input"
+          [(ngModel)]="formRol.descripcion"
+          name="descripcion_rol"
+        />
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-fill">
+          {{ editandoRolId ? 'Actualizar' : 'Guardar' }}
+        </button>
+        <button
+          *ngIf="editandoRolId"
+          type="button"
+          class="btn btn-outline-secondary"
+          (click)="cancelarRol()"
+        >
+          Cancelar
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section class="qf-card p-3">
+    <div class="table-responsive">
+      <table id="tablaRoles" class="table qf-table table-hover align-middle w-100">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Rol</th>
+            <th>Descripción</th>
+            <th *ngIf="auth.esAdmin()">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let r of roles">
+            <td>#{{ r.id }}</td>
+            <td class="fw-semibold">{{ r.nombre_rol }}</td>
+            <td>{{ r.descripcion || '—' }}</td>
+            <td *ngIf="auth.esAdmin()">
+              <div class="d-flex gap-1">
+                <button type="button" class="btn btn-outline-info btn-sm" (click)="editarRol(r)">
+                  Editar
+                </button>
+                <button type="button" class="btn btn-outline-danger btn-sm" (click)="eliminarRol(r)">
+                  Eliminar
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</ng-container>

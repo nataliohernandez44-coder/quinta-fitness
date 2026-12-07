@@ -1,0 +1,111 @@
+body {
+  font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  background-color: #0f172a;
+  color: #f8fafc;
+  margin: 0;
+}
+
+.qf-card {
+  background-color: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  color: #f8fafc;
+}
+
+.qf-input,
+.form-control.qf-input,
+.form-select.qf-input {
+  background-color: #0f172a;
+  border: 1px solid #334155;
+  color: #f8fafc;
+}
+
+.qf-input:focus,
+.form-control.qf-input:focus,
+.form-select.qf-input:focus {
+  background-color: #0f172a;
+  border-color: #38bdf8;
+  color: #f8fafc;
+  box-shadow: 0 0 0 0.2rem rgba(56, 189, 248, 0.2);
+}
+
+.qf-table {
+  --bs-table-bg: transparent;
+  --bs-table-color: #e2e8f0;
+  --bs-table-border-color: #334155;
+  --bs-table-hover-bg: rgba(51, 65, 85, 0.45);
+  --bs-table-hover-color: #f8fafc;
+}
+
+.qf-table thead th {
+  background-color: #0f172a;
+  color: #94a3b8;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom-color: #334155;
+}
+
+/* DataTables Bootstrap 5 Dark Overrides */
+.dt-container {
+  width: 100%;
+}
+
+.dt-container .dt-layout-row {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.dt-container .dt-layout-table {
+  overflow-x: auto;
+}
+
+.dt-container .dt-search input,
+.dt-container .dt-length select {
+  background-color: #0f172a !important;
+  border: 1px solid #334155 !important;
+  color: #f8fafc !important;
+  border-radius: 6px;
+}
+
+.dt-container .dt-info,
+.dt-container .dt-length label,
+.dt-container .dt-search label {
+  color: #94a3b8 !important;
+  font-size: 0.85rem;
+}
+
+.dt-container .dt-paging .pagination {
+  margin-bottom: 0;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.dt-container .page-link {
+  background-color: #0f172a;
+  border-color: #334155;
+  color: #cbd5e1;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.dt-container .page-link:hover {
+  background-color: #334155;
+  border-color: #475569;
+  color: #f8fafc;
+}
+
+.dt-container .page-item.active .page-link {
+  background-color: #0284c7;
+  border-color: #0284c7;
+  color: #fff;
+}
+
+.dt-container .page-item.disabled .page-link {
+  background-color: #1e293b;
+  border-color: #334155;
+  color: #475569;
+  cursor: not-allowed;
+}
