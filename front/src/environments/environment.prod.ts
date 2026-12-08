@@ -1,4 +1,4 @@
 export const environment = {
   production: true,
-  apiBaseUrl: 'https://quinta-fitness-production.up.railway.app/api',
+  apiBaseUrl: 'https://loving-reverence-production.up.railway.app/api',
 };
