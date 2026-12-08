@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, NgZone, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, NgZone, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Auth } from '../../../services/auth';
@@ -11,6 +11,7 @@ import {
 } from '../../../services/planes-pagos';
 import { MetodoPago, Socio, SociosService } from '../../../services/socios';
 import { formatearCodigoSocio } from '../../../utils/barcode.util';
+import { destruirDataTable, inicializarDataTable } from '../../../utils/datatable.util';
 import { exportarExcel, exportarPdf } from '../../../utils/export.util';
 import {
   confirmarEliminacion,
@@ -26,7 +27,10 @@ import {
   imports: [CommonModule, FormsModule],
   templateUrl: './planes-pagos-section.html',
 })
-export class PlanesPagosSection implements OnInit {
+export class PlanesPagosSection implements OnInit, OnDestroy {
+  private readonly tablePagosSelector = '#tablaPagos';
+  private readonly tableInscripcionesSelector = '#tablaInscripciones';
+
   membresias: Membresia[] = [];
   pagos: PagoItem[] = [];
   inscripciones: InscripcionItem[] = [];
@@ -66,6 +70,11 @@ export class PlanesPagosSection implements OnInit {
 
   ngOnInit(): void {
     this.cargarDatos();
+  }
+
+  ngOnDestroy(): void {
+    destruirDataTable(this.tablePagosSelector);
+    destruirDataTable(this.tableInscripcionesSelector);
   }
 
   private refrescarVista(): void {
@@ -224,8 +233,10 @@ export class PlanesPagosSection implements OnInit {
   cargarInscripciones(): void {
     this.planesPagosService.obtenerInscripciones().subscribe({
       next: (res) => {
+        destruirDataTable(this.tableInscripcionesSelector);
         this.inscripciones = [...(res.inscripciones || [])];
         this.refrescarVista();
+        setTimeout(() => inicializarDataTable(this.tableInscripcionesSelector, [[0, 'desc']]), 0);
       },
     });
   }
@@ -233,8 +244,10 @@ export class PlanesPagosSection implements OnInit {
   cargarPagos(): void {
     this.planesPagosService.obtenerPagos().subscribe({
       next: (res) => {
+        destruirDataTable(this.tablePagosSelector);
         this.pagos = [...(res.pagos || [])];
         this.refrescarVista();
+        setTimeout(() => inicializarDataTable(this.tablePagosSelector, [[0, 'desc']]), 0);
       },
       error: (err) => {
         notificarError('Error al cargar pagos', extraerMensajeError(err));

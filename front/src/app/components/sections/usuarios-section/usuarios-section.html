@@ -107,7 +107,7 @@
 
 <section class="qf-card p-3">
   <div class="table-responsive">
-    <table class="table qf-table table-hover align-middle w-100">
+    <table id="tablaUsuarios" class="table qf-table table-hover align-middle w-100">
       <thead>
         <tr>
           <th>ID</th>
@@ -142,11 +142,6 @@
                 Eliminar
               </button>
             </div>
-          </td>
-        </tr>
-        <tr *ngIf="!cargando && usuarios.length === 0">
-          <td colspan="8" class="text-center text-secondary py-3">
-            No hay usuarios registrados
           </td>
         </tr>
       </tbody>

@@ -119,7 +119,7 @@
 
 <section class="qf-card p-3">
   <div class="table-responsive">
-    <table class="table qf-table table-hover align-middle w-100">
+    <table id="tablaEntrenadores" class="table qf-table table-hover align-middle w-100">
       <thead>
         <tr>
           <th>ID</th>
@@ -158,11 +158,6 @@
                 Eliminar
               </button>
             </div>
-          </td>
-        </tr>
-        <tr *ngIf="!cargando && entrenadores.length === 0">
-          <td [attr.colspan]="auth.esAdmin() ? 8 : 7" class="text-center text-secondary py-3">
-            No hay entrenadores registrados
           </td>
         </tr>
       </tbody>

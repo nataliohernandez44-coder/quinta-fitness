@@ -1,8 +1,9 @@
-import { ChangeDetectorRef, Component, NgZone, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, NgZone, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Auth } from '../../../services/auth';
 import { Entrenador, EntrenadoresService } from '../../../services/entrenadores';
+import { destruirDataTable, inicializarDataTable } from '../../../utils/datatable.util';
 import { exportarExcel, exportarPdf } from '../../../utils/export.util';
 import {
   limpiarSoloLetras,
@@ -25,7 +26,9 @@ import {
   imports: [CommonModule, FormsModule],
   templateUrl: './entrenadores-section.html',
 })
-export class EntrenadoresSection implements OnInit {
+export class EntrenadoresSection implements OnInit, OnDestroy {
+  private readonly tableSelector = '#tablaEntrenadores';
+
   entrenadores: Entrenador[] = [];
   cargando = false;
   mostrarForm = false;
@@ -41,6 +44,10 @@ export class EntrenadoresSection implements OnInit {
 
   ngOnInit(): void {
     this.cargarEntrenadores();
+  }
+
+  ngOnDestroy(): void {
+    destruirDataTable(this.tableSelector);
   }
 
   private refrescarVista(): void {
@@ -80,9 +87,11 @@ export class EntrenadoresSection implements OnInit {
     this.cargando = true;
     this.entrenadoresService.obtenerEntrenadores().subscribe({
       next: (res) => {
+        destruirDataTable(this.tableSelector);
         this.cargando = false;
         this.entrenadores = [...(res.entrenadores || [])];
         this.refrescarVista();
+        setTimeout(() => inicializarDataTable(this.tableSelector, [[0, 'desc']]), 0);
       },
       error: (err) => {
         this.cargando = false;

@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, NgZone, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, NgZone, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Auth } from '../../../services/auth';
@@ -7,6 +7,7 @@ import { CatalogosService, Disciplina, Horario } from '../../../services/catalog
 import { Entrenador, EntrenadoresService } from '../../../services/entrenadores';
 import { Socio, SociosService } from '../../../services/socios';
 import { formatearCodigoSocio } from '../../../utils/barcode.util';
+import { destruirDataTable, inicializarDataTable } from '../../../utils/datatable.util';
 import { exportarExcel, exportarPdf } from '../../../utils/export.util';
 import {
   confirmarEliminacion,
@@ -22,7 +23,10 @@ import {
   imports: [CommonModule, FormsModule],
   templateUrl: './clases-section.html',
 })
-export class ClasesSection implements OnInit {
+export class ClasesSection implements OnInit, OnDestroy {
+  private readonly tableClasesSelector = '#tablaClases';
+  private readonly tableAsistenciasSelector = '#tablaAsistenciasClases';
+
   clases: ClaseGrupal[] = [];
   asistencias: AsistenciaClaseItem[] = [];
   disciplinas: Disciplina[] = [];
@@ -55,6 +59,11 @@ export class ClasesSection implements OnInit {
     this.cargarCatalogos();
     this.cargarClases();
     this.cargarAsistencias();
+  }
+
+  ngOnDestroy(): void {
+    destruirDataTable(this.tableClasesSelector);
+    destruirDataTable(this.tableAsistenciasSelector);
   }
 
   private refrescarVista(): void {
@@ -177,11 +186,13 @@ export class ClasesSection implements OnInit {
   cargarClases(): void {
     this.clasesService.obtenerClases().subscribe({
       next: (res) => {
+        destruirDataTable(this.tableClasesSelector);
         this.clases = [...(res.clases || [])];
         if (!this.claseAsistenciaId && this.clases[0]?.id) {
           this.claseAsistenciaId = this.clases[0].id;
         }
         this.refrescarVista();
+        setTimeout(() => inicializarDataTable(this.tableClasesSelector, [[0, 'desc']]), 0);
       },
       error: (err) => {
         notificarError('Error al cargar clases', extraerMensajeError(err));
@@ -192,8 +203,10 @@ export class ClasesSection implements OnInit {
   cargarAsistencias(): void {
     this.clasesService.obtenerAsistenciasClases().subscribe({
       next: (res) => {
+        destruirDataTable(this.tableAsistenciasSelector);
         this.asistencias = [...(res.asistencias || [])];
         this.refrescarVista();
+        setTimeout(() => inicializarDataTable(this.tableAsistenciasSelector, [[0, 'desc']]), 0);
       },
       error: (err) => {
         notificarError('Error al cargar asistencias de clases', extraerMensajeError(err));

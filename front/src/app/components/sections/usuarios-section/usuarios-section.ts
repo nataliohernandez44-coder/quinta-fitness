@@ -1,9 +1,10 @@
-import { ChangeDetectorRef, Component, NgZone, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, NgZone, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Auth } from '../../../services/auth';
 import { CatalogosService, RolItem } from '../../../services/catalogos';
 import { UsuarioItem, UsuariosService } from '../../../services/usuarios';
+import { destruirDataTable, inicializarDataTable } from '../../../utils/datatable.util';
 import {
   limpiarSoloLetras,
   limpiarSoloNumeros,
@@ -25,7 +26,9 @@ import {
   imports: [CommonModule, FormsModule],
   templateUrl: './usuarios-section.html',
 })
-export class UsuariosSection implements OnInit {
+export class UsuariosSection implements OnInit, OnDestroy {
+  private readonly tableSelector = '#tablaUsuarios';
+
   usuarios: UsuarioItem[] = [];
   roles: RolItem[] = [];
   cargando = false;
@@ -44,6 +47,10 @@ export class UsuariosSection implements OnInit {
   ngOnInit(): void {
     this.cargarRoles();
     this.cargarUsuarios();
+  }
+
+  ngOnDestroy(): void {
+    destruirDataTable(this.tableSelector);
   }
 
   private refrescarVista(): void {
@@ -94,9 +101,11 @@ export class UsuariosSection implements OnInit {
     this.cargando = true;
     this.usuariosService.obtenerUsuarios().subscribe({
       next: (res) => {
+        destruirDataTable(this.tableSelector);
         this.cargando = false;
         this.usuarios = [...(res.usuarios || [])];
         this.refrescarVista();
+        setTimeout(() => inicializarDataTable(this.tableSelector, [[0, 'desc']]), 0);
       },
       error: (err) => {
         this.cargando = false;

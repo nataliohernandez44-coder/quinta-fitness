@@ -133,7 +133,7 @@
 <section class="qf-card p-3 mb-4">
   <h3 class="h6 fw-semibold mb-3">Clases Disponibles</h3>
   <div class="table-responsive">
-    <table class="table qf-table table-hover align-middle w-100">
+    <table id="tablaClases" class="table qf-table table-hover align-middle w-100">
       <thead>
         <tr>
           <th>ID</th>
@@ -185,11 +185,6 @@
             </div>
           </td>
         </tr>
-        <tr *ngIf="clases.length === 0">
-          <td [attr.colspan]="auth.puedeEditarGestion() ? 6 : 5" class="text-center text-secondary py-3">
-            No hay clases disponibles
-          </td>
-        </tr>
       </tbody>
     </table>
   </div>
@@ -199,7 +194,7 @@
 <section class="qf-card p-3">
   <h3 class="h6 fw-semibold mb-3">Historial de Asistencias a Clases</h3>
   <div class="table-responsive">
-    <table class="table qf-table table-hover align-middle w-100">
+    <table id="tablaAsistenciasClases" class="table qf-table table-hover align-middle w-100">
       <thead>
         <tr>
           <th>ID</th>
@@ -225,11 +220,6 @@
             >
               Eliminar
             </button>
-          </td>
-        </tr>
-        <tr *ngIf="asistencias.length === 0">
-          <td [attr.colspan]="auth.puedeEliminar() ? 6 : 5" class="text-center text-secondary py-3">
-            No hay asistencias registradas
           </td>
         </tr>
       </tbody>

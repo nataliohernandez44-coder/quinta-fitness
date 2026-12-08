@@ -185,7 +185,7 @@
 <section class="qf-card p-3 mb-4">
   <h3 class="h6 fw-semibold mb-3">Historial de Pagos</h3>
   <div class="table-responsive">
-    <table class="table qf-table table-hover align-middle w-100">
+    <table id="tablaPagos" class="table qf-table table-hover align-middle w-100">
       <thead>
         <tr>
           <th>ID</th>
@@ -211,11 +211,6 @@
             <button type="button" class="btn btn-outline-danger btn-sm" (click)="eliminarPago(p)">
               Eliminar
             </button>
-          </td>
-        </tr>
-        <tr *ngIf="pagos.length === 0">
-          <td [attr.colspan]="auth.puedeEliminar() ? 8 : 7" class="text-center text-secondary py-3">
-            No hay pagos registrados
           </td>
         </tr>
       </tbody>
@@ -330,7 +325,7 @@
     </button>
   </div>
   <div class="table-responsive">
-    <table class="table qf-table table-hover align-middle w-100">
+    <table id="tablaInscripciones" class="table qf-table table-hover align-middle w-100">
       <thead>
         <tr>
           <th>ID</th>
@@ -370,11 +365,6 @@
                 Eliminar
               </button>
             </div>
-          </td>
-        </tr>
-        <tr *ngIf="inscripciones.length === 0">
-          <td [attr.colspan]="auth.puedeEditarGestion() ? 8 : 7" class="text-center text-secondary py-3">
-            No hay inscripciones registradas
           </td>
         </tr>
       </tbody>

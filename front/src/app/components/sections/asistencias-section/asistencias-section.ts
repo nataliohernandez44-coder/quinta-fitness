@@ -1,9 +1,10 @@
-import { ChangeDetectorRef, Component, ElementRef, NgZone, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Auth } from '../../../services/auth';
 import { AsistenciaItem, AsistenciasService } from '../../../services/asistencias';
 import { Socio, SociosService } from '../../../services/socios';
+import { destruirDataTable, inicializarDataTable } from '../../../utils/datatable.util';
 import { exportarExcel, exportarPdf } from '../../../utils/export.util';
 import {
   BarcodeBar,
@@ -25,7 +26,9 @@ import {
   imports: [CommonModule, FormsModule],
   templateUrl: './asistencias-section.html',
 })
-export class AsistenciasSection implements OnInit {
+export class AsistenciasSection implements OnInit, OnDestroy {
+  private readonly tableSelector = '#tablaAsistencias';
+
   @ViewChild('codigoInputRef') codigoInputRef?: ElementRef<HTMLInputElement>;
 
   asistencias: AsistenciaItem[] = [];
@@ -71,6 +74,10 @@ export class AsistenciasSection implements OnInit {
     this.cargarAsistencias();
   }
 
+  ngOnDestroy(): void {
+    destruirDataTable(this.tableSelector);
+  }
+
   private refrescarVista(): void {
     this.zone.run(() => {
       this.cdr.detectChanges();
@@ -94,9 +101,11 @@ export class AsistenciasSection implements OnInit {
     this.cargando = true;
     this.asistenciasService.obtenerAsistencias().subscribe({
       next: (res) => {
+        destruirDataTable(this.tableSelector);
         this.cargando = false;
         this.asistencias = [...(res.accesos || [])];
         this.refrescarVista();
+        setTimeout(() => inicializarDataTable(this.tableSelector, [[0, 'desc']]), 0);
       },
       error: (err) => {
         this.cargando = false;

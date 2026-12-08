@@ -1,9 +1,10 @@
-import { ChangeDetectorRef, Component, NgZone, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, NgZone, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Auth } from '../../../services/auth';
 import { MetodoPago, Socio, SociosService } from '../../../services/socios';
 import { Membresia, PlanesPagosService } from '../../../services/planes-pagos';
+import { destruirDataTable, inicializarDataTable } from '../../../utils/datatable.util';
 import { exportarExcel, exportarPdf } from '../../../utils/export.util';
 import {
   limpiarSoloLetras,
@@ -26,7 +27,9 @@ import {
   imports: [CommonModule, FormsModule],
   templateUrl: './socios-section.html',
 })
-export class SociosSection implements OnInit {
+export class SociosSection implements OnInit, OnDestroy {
+  private readonly tableSelector = '#tablaSocios';
+
   socios: Socio[] = [];
   membresias: Membresia[] = [];
   cargando = false;
@@ -52,6 +55,10 @@ export class SociosSection implements OnInit {
   ngOnInit(): void {
     this.cargarMembresias();
     this.cargarSocios();
+  }
+
+  ngOnDestroy(): void {
+    destruirDataTable(this.tableSelector);
   }
 
   private refrescarVista(): void {
@@ -112,9 +119,11 @@ export class SociosSection implements OnInit {
     this.cargando = true;
     this.sociosService.obtenerSocios().subscribe({
       next: (res) => {
+        destruirDataTable(this.tableSelector);
         this.cargando = false;
         this.socios = [...(res.socios || [])];
         this.refrescarVista();
+        setTimeout(() => inicializarDataTable(this.tableSelector, [[0, 'desc']]), 0);
       },
       error: (err) => {
         this.cargando = false;
